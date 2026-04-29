@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>360 View - Flat 1 (Standalone)</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="stylesheet.css">
+    <link rel="stylesheet" href="media.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Pannellum -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+
+    <style>
+        .pnlm-load-box { display: none !important; }
+        #panorama {
+            width: 100%;
+            height: 100vh;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pnlm-hotspot-base {
+            position: absolute !important;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .custom-arrow {
+            width: 60px;
+            height: 60px;
+            background: rgba(196, 164, 124, 0.85);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+            transform: translate(-50%, -50%);
+            animation: pulse-ring 2s infinite;
+            transition: all 0.3s ease;
+        }
+
+        .custom-arrow::after {
+            content: "➤";
+            color: #fff;
+            font-size: 24px;
+            transform: rotate(-90deg);
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        .room-info-box {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(71, 41, 32, 0.8);
+            padding: 15px;
+            border-radius: 5px;
+            color: #fff;
+            min-width: 180px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+        }
+
+        .room-info-box h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #c4a47c;
+            text-transform: uppercase;
+        }
+
+        .room-info-box p { margin: 5px 0 0 0; font-size: 13px; }
+
+        #movement-bar {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1001;
+            display: flex;
+            gap: 15px;
+        }
+
+        .move-btn {
+            background-color: rgba(71, 41, 32, 0.9);
+            color: #c4a47c;
+            border: 1px solid #c4a47c;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .move-btn:hover {
+            background-color: #c4a47c;
+            color: #000;
+            transform: translateY(-5px);
+        }
+
+        #room-menu {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1002;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .menu-item {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            border: 1px solid rgba(196, 164, 124, 0.6);
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            width: 200px;
+            text-align: right;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-item.active {
+            border-color: #c4a47c;
+            background: rgba(196, 164, 124, 0.2);
+        }
+
+        #landscapeAlert {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; color: #fff; z-index: 9999;
+            text-align: center; padding-top: 20%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="landscapeAlert">
+        <p>Please turn your device to landscape mode to view this website properly.</p>
+    </div>
+
+    <div id="movement-bar"></div>
+
+    <div id="room-menu">
+        <div class="menu-item" id="menu-living" onclick="jumpTo('living'); toggleRoomMenu()">Living Area <i class="fas fa-couch"></i></div>
+        <div class="menu-item" id="menu-dining" onclick="jumpTo('dining'); toggleRoomMenu()">Dining Area <i class="fas fa-utensils"></i></div>
+        <div class="menu-item" id="menu-kitchen" onclick="jumpTo('kitchen'); toggleRoomMenu()">Kitchen <i class="fas fa-fire"></i></div>
+        <div class="menu-item" id="menu-master" onclick="jumpTo('master'); toggleRoomMenu()">Master Bed <i class="fas fa-bed"></i></div>
+        <div class="menu-item" id="menu-bed1" onclick="jumpTo('bed1'); toggleRoomMenu()">Bedroom 1 <i class="fas fa-bed"></i></div>
+        <div class="menu-item" id="menu-bed2" onclick="jumpTo('bed2'); toggleRoomMenu()">Bedroom 2 <i class="fas fa-bed"></i></div>
+    </div>
+
+    <div class="main-nav">
+        <div class="logo">
+            <img src="logo.png" alt="logo image">
+        </div>
+        <span class="navbuttons" onclick="toggleRoomMenu()">QUICK JUMP</span>
+    </div>
+
+    <div id="content">
+        <div id="panorama"></div>
+        <div class="room-info-box" id="roomInfo">
+            <h3 id="roomName">Living Area</h3>
+            <p id="roomDims">Dimensions: 11' x 17'6"</p>
+        </div>
+    </div>
+
+    <script>
+        const rooms = {
+            'living': { name: 'Living Area', dims: "11' x 17'6\"", image: 'LIVING ROOM.jpg', adj: [{ id: 'dining', label: 'Go to Dining', icon: 'fa-arrow-right' }] },
+            'dining': { name: 'Dining Area', dims: "11'9\" x 12'7.5\"", image: 'DINING.jpg', adj: [{ id: 'living', label: 'Back to Living', icon: 'fa-arrow-left' }, { id: 'kitchen', label: 'Go to Kitchen', icon: 'fa-utensils' }, { id: 'master', label: 'Master Bedroom', icon: 'fa-bed' }, { id: 'bed1', label: 'Bedroom 1', icon: 'fa-door-open' }] },
+            'kitchen': { name: 'Kitchen', dims: "10'7.5\" x 11'10.5\"", image: 'KITCHEN.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }] },
+            'master': { name: 'Master Bedroom', dims: "11' x 16'", image: 'MASTER BEDROOM.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }] },
+            'bed1': { name: 'Bedroom 1', dims: "10'7.5\" x 14'", image: 'BEDROOM ONE.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }, { id: 'bed2', label: 'Bedroom 2', icon: 'fa-door-open' }] },
+            'bed2': { name: 'Bedroom 2', dims: "11' x 14'", image: 'BEDROOM TWO.jpg', adj: [{ id: 'bed1', label: 'Back to Bedroom 1', icon: 'fa-arrow-left' }] }
+        };
+
+        const base = "./"; // Look for images in the same folder
+
+        const viewer = pannellum.viewer('panorama', {
+            "default": { "firstScene": "living", "author": "GK Builders", "autoLoad": true, "autoRotate": -1, "showZoomCtrl": false, "showFullscreenCtrl": false, "sceneFadeDuration": 1000, "hotSpotDebug": false },
+            "scenes": {
+                "living": { "panorama": base + rooms.living.image, "hotSpots": [{ "pitch": -19.85, "yaw": -120.30, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -19.85, -120.30), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
+                "dining": { "panorama": base + rooms.dining.image, "hotSpots": [{ "pitch": -24.73, "yaw": -104.44, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -24.73, -104.44), "clickHandlerArgs": "living", "cssClass": "custom-arrow" }, { "pitch": -27.36, "yaw": -39.24, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -27.36, -39.24), "clickHandlerArgs": "kitchen", "cssClass": "custom-arrow" }] },
+                "kitchen": { "panorama": base + rooms.kitchen.image, "hotSpots": [{ "pitch": -35.19, "yaw": -133.41, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -35.19, -133.41), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
+                "master": { "panorama": base + rooms.master.image, "hotSpots": [{ "pitch": -19.44, "yaw": -28.50, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -19.44, -28.50), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
+                "bed1": { "panorama": base + rooms.bed1.image, "hotSpots": [{ "pitch": -11.01, "yaw": -39.80, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -11.01, -39.80), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
+                "bed2": { "panorama": base + rooms.bed2.image, "hotSpots": [{ "pitch": -12.48, "yaw": -130.61, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -12.48, -130.61), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] }
+            }
+        });
+
+        function toggleRoomMenu() {
+            const menu = document.getElementById('room-menu');
+            menu.style.display = (menu.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function jumpTo(id, pitch, yaw) {
+            if (pitch !== undefined && yaw !== undefined) {
+                viewer.lookAt(pitch, yaw, 30, 1000, () => { viewer.loadScene(id); });
+            } else { viewer.loadScene(id); }
+        }
+
+        viewer.on('scenechange', function (sceneId) {
+            document.getElementById('roomName').innerText = rooms[sceneId].name;
+            document.getElementById('roomDims').innerText = "Dimensions: " + rooms[sceneId].dims;
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            const activeMenuItem = document.getElementById('menu-' + sceneId);
+            if (activeMenuItem) activeMenuItem.classList.add('active');
+
+            const moveBar = document.getElementById('movement-bar');
+            moveBar.innerHTML = '';
+            rooms[sceneId].adj.forEach(route => {
+                const btn = document.createElement('button');
+                btn.className = 'move-btn';
+                btn.innerHTML = `<i class="fas ${route.icon}"></i> ${route.label}`;
+                const currentScene = viewer.getScene();
+                const spots = viewer.getConfig().scenes[currentScene].hotSpots || [];
+                const targetSpot = spots.find(s => s.sceneId === route.id);
+                btn.onclick = () => { if (targetSpot) { jumpTo(route.id, targetSpot.pitch, targetSpot.yaw); } else { jumpTo(route.id); } };
+                moveBar.appendChild(btn);
+            });
+            viewer.setHfov(110);
+        });
+
+        function checkOrientation() {
+            if (window.innerWidth < window.innerHeight) {
+                document.getElementById('landscapeAlert').style.display = 'block';
+                document.getElementById('content').style.display = 'none';
+            } else {
+                document.getElementById('landscapeAlert').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+            }
+        }
+        window.addEventListener('resize', checkOrientation);
+        window.onload = checkOrientation;
+    </script>
+</body>
+</html>
