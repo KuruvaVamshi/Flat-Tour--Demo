@@ -54,6 +54,89 @@
             transform: rotate(-90deg);
         }
 
+        .scene-nav-hotspot {
+            width: 0;
+            height: 0;
+            overflow: visible;
+            background: transparent;
+            border: 0;
+        }
+
+        .scene-nav-hotspot .hotspot-button {
+            position: relative;
+            transform: translate(-50%, -50%);
+            width: 62px;
+            height: 62px;
+            border: 2px solid rgba(255, 255, 255, 0.86);
+            border-radius: 50%;
+            background: rgba(71, 41, 32, 0.88);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(196, 164, 124, 0.7);
+            animation: pulse-ring 2s infinite;
+            transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .scene-nav-hotspot .hotspot-button i {
+            position: static;
+            z-index: auto;
+            color: inherit;
+            line-height: 1;
+            transform: rotate(var(--arrow-rotation, 0deg));
+        }
+
+        .scene-nav-hotspot:hover .hotspot-button {
+            transform: translate(-50%, -50%) scale(1.06);
+            background: #c4a47c;
+            color: #20150f;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+        }
+
+        .scene-nav-hotspot.is-disabled {
+            pointer-events: none;
+        }
+
+        #panorama .pnlm-render-container {
+            transition: filter 0.35s ease;
+        }
+
+        #panorama.is-moving .pnlm-render-container {
+            filter: blur(3px) saturate(1.08);
+        }
+
+        #panorama.is-moving::after {
+            content: "";
+            position: absolute;
+            inset: -12%;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0;
+            background:
+                radial-gradient(circle at center, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 32%),
+                repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0) 0 22px, rgba(255, 255, 255, 0.08) 24px 26px);
+            mix-blend-mode: screen;
+            animation: forward-motion-blur 0.72s ease forwards;
+        }
+
+        @keyframes forward-motion-blur {
+            0% {
+                opacity: 0;
+                transform: scale(0.96);
+                filter: blur(0);
+            }
+            35% {
+                opacity: 0.34;
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.08);
+                filter: blur(7px);
+            }
+        }
+
         @keyframes pulse-ring {
             0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
             70% { box-shadow: 0 0 0 20px rgba(255, 255, 255, 0); }
@@ -82,40 +165,6 @@
         }
 
         .room-info-box p { margin: 5px 0 0 0; font-size: 13px; }
-
-        #movement-bar {
-            position: fixed;
-            bottom: 100px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1001;
-            display: flex;
-            gap: 15px;
-        }
-
-        .move-btn {
-            background-color: rgba(71, 41, 32, 0.9);
-            color: #c4a47c;
-            border: 1px solid #c4a47c;
-            padding: 10px 20px;
-            border-radius: 30px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .move-btn:hover {
-            background-color: #c4a47c;
-            color: #000;
-            transform: translateY(-5px);
-        }
 
         #room-menu {
             position: fixed;
@@ -167,8 +216,6 @@
         <p>Please turn your device to landscape mode to view this website properly.</p>
     </div>
 
-    <div id="movement-bar"></div>
-
     <div id="room-menu">
         <div class="menu-item" id="menu-living" onclick="jumpTo('living'); toggleRoomMenu()">Living Area <i class="fas fa-couch"></i></div>
         <div class="menu-item" id="menu-dining" onclick="jumpTo('dining'); toggleRoomMenu()">Dining Area <i class="fas fa-utensils"></i></div>
@@ -195,25 +242,104 @@
 
     <script>
         const rooms = {
-            'living': { name: 'Living Area', dims: "11' x 17'6\"", image: 'LIVING ROOM.jpg', adj: [{ id: 'dining', label: 'Go to Dining', icon: 'fa-arrow-right' }] },
-            'dining': { name: 'Dining Area', dims: "11'9\" x 12'7.5\"", image: 'DINING.jpg', adj: [{ id: 'living', label: 'Back to Living', icon: 'fa-arrow-left' }, { id: 'kitchen', label: 'Go to Kitchen', icon: 'fa-utensils' }, { id: 'master', label: 'Master Bedroom', icon: 'fa-bed' }, { id: 'bed1', label: 'Bedroom 1', icon: 'fa-door-open' }] },
-            'kitchen': { name: 'Kitchen', dims: "10'7.5\" x 11'10.5\"", image: 'KITCHEN.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }] },
-            'master': { name: 'Master Bedroom', dims: "11' x 16'", image: 'MASTER BEDROOM.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }] },
-            'bed1': { name: 'Bedroom 1', dims: "10'7.5\" x 14'", image: 'BEDROOM ONE.jpg', adj: [{ id: 'dining', label: 'Back to Dining', icon: 'fa-arrow-left' }, { id: 'bed2', label: 'Bedroom 2', icon: 'fa-door-open' }] },
-            'bed2': { name: 'Bedroom 2', dims: "11' x 14'", image: 'BEDROOM TWO.jpg', adj: [{ id: 'bed1', label: 'Back to Bedroom 1', icon: 'fa-arrow-left' }] }
+            'living': {
+                name: 'Living Area',
+                dims: "11' x 17'6\"",
+                image: 'LIVING ROOM.jpg',
+                // Change pitch / yaw here to pin each scene button to a different panorama position.
+                adj: [
+                    { id: 'dining', label: 'Go to Dining', pitch: -19.85, yaw: -120.30 }
+                ]
+            },
+            'dining': {
+                name: 'Dining Area',
+                dims: "11'9\" x 12'7.5\"",
+                image: 'DINING.jpg',
+                adj: [
+                    { id: 'living', label: 'Back to Living', pitch: -24.73, yaw: -104.44 },
+                    { id: 'kitchen', label: 'Go to Kitchen', pitch: -27.36, yaw: -39.24 }
+                ]
+            },
+            'kitchen': {
+                name: 'Kitchen',
+                dims: "10'7.5\" x 11'10.5\"",
+                image: 'KITCHEN.jpg',
+                adj: [
+                    { id: 'dining', label: 'Back to Dining', pitch: -35.19, yaw: -133.41 }
+                ]
+            },
+            'master': {
+                name: 'Master Bedroom',
+                dims: "11' x 16'",
+                image: 'MASTER BEDROOM.jpg',
+                adj: [
+                    { id: 'dining', label: 'Back to Dining', pitch: -19.44, yaw: -28.50 }
+                ]
+            },
+            'bed1': {
+                name: 'Bedroom 1',
+                dims: "10'7.5\" x 14'",
+                image: 'BEDROOM ONE.jpg',
+                adj: [
+                    { id: 'dining', label: 'Back to Dining', pitch: -11.01, yaw: -39.80 }
+                ]
+            },
+            'bed2': {
+                name: 'Bedroom 2',
+                dims: "11' x 14'",
+                image: 'BEDROOM TWO.jpg',
+                adj: [
+                    { id: 'bed1', label: 'Back to Bedroom 1', pitch: -12.48, yaw: -130.61 }
+                ]
+            }
         };
 
         const base = "./"; // Look for images in the same folder
+        let isTransitioning = false;
+
+        function createSceneButton(hotSpotDiv, route) {
+            const label = route.label || (rooms[route.id] && rooms[route.id].name) || 'Open';
+            hotSpotDiv.classList.add('scene-nav-hotspot');
+            hotSpotDiv.setAttribute('role', 'button');
+            hotSpotDiv.setAttribute('aria-label', label);
+            hotSpotDiv.setAttribute('title', label);
+            hotSpotDiv.style.setProperty('--arrow-rotation', `${route.arrowRotation !== undefined ? route.arrowRotation : 0}deg`);
+            hotSpotDiv.tabIndex = 0;
+            hotSpotDiv.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    transitionTo(route);
+                }
+            });
+            hotSpotDiv.innerHTML = '<span class="hotspot-button"><i class="fas fa-arrow-up" aria-hidden="true"></i></span>';
+        }
+
+        function buildHotSpots(sceneId) {
+            return rooms[sceneId].adj.map(route => {
+                const hotSpot = {
+                    "pitch": route.pitch,
+                    "yaw": route.yaw,
+                    "type": "info",
+                    "cssClass": "scene-nav-hotspot",
+                    "createTooltipFunc": createSceneButton,
+                    "createTooltipArgs": route,
+                    "clickHandlerFunc": (event, clickedRoute) => transitionTo(clickedRoute),
+                    "clickHandlerArgs": route
+                };
+
+                return hotSpot;
+            });
+        }
 
         const viewer = pannellum.viewer('panorama', {
             "default": { "firstScene": "living", "author": "GK Builders", "autoLoad": true, "autoRotate": -1, "showZoomCtrl": false, "showFullscreenCtrl": false, "sceneFadeDuration": 1000, "hotSpotDebug": false },
             "scenes": {
-                "living": { "panorama": base + rooms.living.image, "hotSpots": [{ "pitch": -19.85, "yaw": -120.30, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -19.85, -120.30), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
-                "dining": { "panorama": base + rooms.dining.image, "hotSpots": [{ "pitch": -24.73, "yaw": -104.44, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -24.73, -104.44), "clickHandlerArgs": "living", "cssClass": "custom-arrow" }, { "pitch": -27.36, "yaw": -39.24, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -27.36, -39.24), "clickHandlerArgs": "kitchen", "cssClass": "custom-arrow" }] },
-                "kitchen": { "panorama": base + rooms.kitchen.image, "hotSpots": [{ "pitch": -35.19, "yaw": -133.41, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -35.19, -133.41), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
-                "master": { "panorama": base + rooms.master.image, "hotSpots": [{ "pitch": -19.44, "yaw": -28.50, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -19.44, -28.50), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
-                "bed1": { "panorama": base + rooms.bed1.image, "hotSpots": [{ "pitch": -11.01, "yaw": -39.80, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -11.01, -39.80), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] },
-                "bed2": { "panorama": base + rooms.bed2.image, "hotSpots": [{ "pitch": -12.48, "yaw": -130.61, "type": "info", "clickHandlerFunc": (e, id) => jumpTo(id, -12.48, -130.61), "clickHandlerArgs": "dining", "cssClass": "custom-arrow" }] }
+                "living": { "panorama": base + rooms.living.image, "hotSpots": buildHotSpots('living') },
+                "dining": { "panorama": base + rooms.dining.image, "hotSpots": buildHotSpots('dining') },
+                "kitchen": { "panorama": base + rooms.kitchen.image, "hotSpots": buildHotSpots('kitchen') },
+                "master": { "panorama": base + rooms.master.image, "hotSpots": buildHotSpots('master') },
+                "bed1": { "panorama": base + rooms.bed1.image, "hotSpots": buildHotSpots('bed1') },
+                "bed2": { "panorama": base + rooms.bed2.image, "hotSpots": buildHotSpots('bed2') }
             }
         });
 
@@ -228,6 +354,36 @@
             } else { viewer.loadScene(id); }
         }
 
+        function transitionTo(route) {
+            if (!route || isTransitioning) return;
+
+            isTransitioning = true;
+            const panorama = document.getElementById('panorama');
+            panorama.classList.remove('is-moving');
+            void panorama.offsetWidth;
+            panorama.classList.add('is-moving');
+            document.querySelectorAll('.scene-nav-hotspot').forEach(hotspot => hotspot.classList.add('is-disabled'));
+
+            if (typeof viewer.stopAutoRotate === 'function') viewer.stopAutoRotate();
+
+            const travelPitch = route.transitionPitch !== undefined ? route.transitionPitch : -4;
+            const travelYaw = route.transitionYaw !== undefined ? route.transitionYaw : route.yaw;
+            const travelHfov = route.transitionHfov || 78;
+            viewer.lookAt(travelPitch, travelYaw, travelHfov, 620, () => {
+                if (route.targetPitch !== undefined || route.targetYaw !== undefined || route.targetHfov !== undefined) {
+                    viewer.loadScene(route.id, route.targetPitch, route.targetYaw, route.targetHfov);
+                } else {
+                    viewer.loadScene(route.id);
+                }
+
+                window.setTimeout(() => {
+                    panorama.classList.remove('is-moving');
+                    isTransitioning = false;
+                    document.querySelectorAll('.scene-nav-hotspot').forEach(hotspot => hotspot.classList.remove('is-disabled'));
+                }, 420);
+            });
+        }
+
         viewer.on('scenechange', function (sceneId) {
             document.getElementById('roomName').innerText = rooms[sceneId].name;
             document.getElementById('roomDims').innerText = "Dimensions: " + rooms[sceneId].dims;
@@ -235,18 +391,6 @@
             const activeMenuItem = document.getElementById('menu-' + sceneId);
             if (activeMenuItem) activeMenuItem.classList.add('active');
 
-            const moveBar = document.getElementById('movement-bar');
-            moveBar.innerHTML = '';
-            rooms[sceneId].adj.forEach(route => {
-                const btn = document.createElement('button');
-                btn.className = 'move-btn';
-                btn.innerHTML = `<i class="fas ${route.icon}"></i> ${route.label}`;
-                const currentScene = viewer.getScene();
-                const spots = viewer.getConfig().scenes[currentScene].hotSpots || [];
-                const targetSpot = spots.find(s => s.sceneId === route.id);
-                btn.onclick = () => { if (targetSpot) { jumpTo(route.id, targetSpot.pitch, targetSpot.yaw); } else { jumpTo(route.id); } };
-                moveBar.appendChild(btn);
-            });
             viewer.setHfov(110);
         });
 
